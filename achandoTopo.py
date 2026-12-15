@@ -66,9 +66,14 @@ def processar_imagem_individual(caminho):
     baixa_res_color = cv2.resize(imagem, (largura_nova, altura_nova), interpolation=interpolacao)
     del imagem
 
-    # PASSO 2 e 3: Cinza + GaussianBlur + Binarização Otsu
-    cinza = cv2.cvtColor(baixa_res_color, cv2.COLOR_BGR2GRAY)
-    desfocada = cv2.GaussianBlur(cinza, (7, 7), 0)
+    # PASSO 2 e 3: Canal L (LAB) + GaussianBlur + Otsu
+    L = cv2.cvtColor(baixa_res_color, cv2.COLOR_BGR2LAB)[:, :, 0]
+
+    # (Opcional - teste em uma segunda rodada para fotos com sombra)
+    # clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    # L = clahe.apply(L)
+
+    desfocada = cv2.GaussianBlur(L, (5, 5), 0)
     _, binaria_sem_pad = cv2.threshold(desfocada, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
     # Adiciona o padding após o Otsu
@@ -107,11 +112,14 @@ def processar_imagem_individual(caminho):
     else:
         maior_contorno = max(contornos, key=cv2.contourArea)
 
+        # Cria máscara contendo APENAS o maior contorno
+        mascara_maior = np.zeros_like(binaria_limpa)
+        cv2.drawContours(mascara_maior, [maior_contorno], -1, 255, thickness=cv2.FILLED)
+
         # PASSO 4 e 5: Canny e Dilatação aplicados apenas no maior contorno
-        # Substitui mascara_maior + Canny + dilate
-        bordas = np.zeros(binaria_limpa.shape, np.uint8)
-        cv2.drawContours(bordas, [maior_contorno], -1, 255, 3)
-        bordas_dilatadas = bordas  # Mantém a variável para não quebrar o resto do código e o gráfico
+        bordas = cv2.Canny(mascara_maior, 50, 150)
+        kernel_dilat = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+        bordas_dilatadas = cv2.dilate(bordas, kernel_dilat, iterations=1)
 
         # Retângulo mínimo rotacionado do maior contorno
         retangulo = cv2.minAreaRect(maior_contorno)
