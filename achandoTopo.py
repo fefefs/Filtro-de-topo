@@ -211,9 +211,7 @@ def processar_imagem_individual(caminho):
                         desvio_y = abs(y_left - y_esq_estimado)
 
                         if desvio_y <= 30:
-                            linha_topo_valida = (x_esq_estimado, y_left, x_dir_estimado, y_right)
-                            topo_encontrado_hough = True
-                            '''# Amostra pontos ao longo da reta encontrada (10 pontos entre esquerda e direita)
+                            # Amostra pontos ao longo da reta encontrada (10 pontos entre esquerda e direita)
                             xs = np.linspace(x_esq_estimado, x_dir_estimado, 10).astype(int)
                             ys = np.linspace(y_left, y_right, 10).astype(int)
 
@@ -237,7 +235,7 @@ def processar_imagem_individual(caminho):
                                 linha_topo_valida = (x_esq_estimado, y_left, x_dir_estimado, y_right)
                                 topo_encontrado_hough = True
                             else:
-                                motivo_rejeicao = f"Contraste topo (acima:{media_acima:.0f}, abaixo:{media_abaixo:.0f})"'''
+                                motivo_rejeicao = f"Contraste topo (acima:{media_acima:.0f}, abaixo:{media_abaixo:.0f})"
                         else:
                             motivo_rejeicao = f"Desvio fitLine ({desvio_y}px)"
                     else:
