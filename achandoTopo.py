@@ -107,14 +107,11 @@ def processar_imagem_individual(caminho):
     else:
         maior_contorno = max(contornos, key=cv2.contourArea)
 
-        # Cria máscara contendo APENAS o maior contorno
-        mascara_maior = np.zeros_like(binaria_limpa)
-        cv2.drawContours(mascara_maior, [maior_contorno], -1, 255, thickness=cv2.FILLED)
-
         # PASSO 4 e 5: Canny e Dilatação aplicados apenas no maior contorno
-        bordas = cv2.Canny(mascara_maior, 50, 150)
-        kernel_dilat = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
-        bordas_dilatadas = cv2.dilate(bordas, kernel_dilat, iterations=1)
+        # Substitui mascara_maior + Canny + dilate
+        bordas = np.zeros(binaria_limpa.shape, np.uint8)
+        cv2.drawContours(bordas, [maior_contorno], -1, 255, 3)
+        bordas_dilatadas = bordas  # Mantém a variável para não quebrar o resto do código e o gráfico
 
         # Retângulo mínimo rotacionado do maior contorno
         retangulo = cv2.minAreaRect(maior_contorno)
@@ -211,31 +208,8 @@ def processar_imagem_individual(caminho):
                         desvio_y = abs(y_left - y_esq_estimado)
 
                         if desvio_y <= 30:
-                            # Amostra pontos ao longo da reta encontrada (10 pontos entre esquerda e direita)
-                            xs = np.linspace(x_esq_estimado, x_dir_estimado, 10).astype(int)
-                            ys = np.linspace(y_left, y_right, 10).astype(int)
-
-                            # Deslocamento de 15 pixels acima (fundo) e 15 pixels abaixo (papel)
-                            offset = 15
-                            acima_vals = []
-                            abaixo_vals = []
-
-                            for x_p, y_p in zip(xs, ys):
-                                if 0 <= x_p < larg_pad:
-                                    if y_p - offset >= 0:
-                                        acima_vals.append(binaria_limpa[y_p - offset, x_p])
-                                    if y_p + offset < alt_pad:
-                                        abaixo_vals.append(binaria_limpa[y_p + offset, x_p])
-
-                            # Espera-se fundo preto (média baixa) acima e papel branco (média alta) abaixo
-                            media_acima = np.mean(acima_vals) if acima_vals else 255
-                            media_abaixo = np.mean(abaixo_vals) if abaixo_vals else 0
-
-                            if media_acima < 80 and media_abaixo > 175:
-                                linha_topo_valida = (x_esq_estimado, y_left, x_dir_estimado, y_right)
-                                topo_encontrado_hough = True
-                            else:
-                                motivo_rejeicao = f"Contraste topo (acima:{media_acima:.0f}, abaixo:{media_abaixo:.0f})"
+                            linha_topo_valida = (x_esq_estimado, y_left, x_dir_estimado, y_right)
+                            topo_encontrado_hough = True
                         else:
                             motivo_rejeicao = f"Desvio fitLine ({desvio_y}px)"
                     else:
